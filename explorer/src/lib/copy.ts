@@ -82,7 +82,8 @@ export function initCopyButtons(opts: {
       label.textContent = ui.text;
       btn.setAttribute('aria-label', ui.name);
       btn.dataset.copyState = state;
-      if (status && ui.status) status.textContent = ui.status;
+      // Clear on reset so copying the same thing again is announced again.
+      if (status) status.textContent = ui.status;
     };
     btn.addEventListener('click', async () => {
       const text = opts.resolveText?.(btn) ?? btn.dataset.copyText ?? '';
