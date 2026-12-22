@@ -33,6 +33,7 @@ const fullTitle = title ? `${title} | Trident Explorer` : 'Trident Explorer';
     {ogDescription && <meta property="og:description" content={ogDescription} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Trident Explorer" />
+    <slot name="head" />
   </head>
   <body class="min-h-full flex flex-col antialiased">
     <SiteHeader />

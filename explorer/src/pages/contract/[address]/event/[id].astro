@@ -132,6 +132,13 @@ const ogDescription = event
   ogDescription={ogDescription}
   canonical={canonicalUrl}
 >
+  <!-- In <head> so a saved "raw" choice is applied before anything paints. -->
+  <script slot="head" is:inline define:vars={{ key: VIEW_MODE_KEY }}>
+    try {
+      if (localStorage.getItem(key) === 'raw') document.documentElement.dataset.eventView = 'raw';
+    } catch (_) {}
+  </script>
+
   <!-- Breadcrumb -->
   <nav class="text-xs text-gray-500 mb-6 flex items-center gap-1.5 flex-wrap" aria-label="Breadcrumb">
     <a href={`/?network=${network}`} class="hover:text-white">Home</a>
@@ -184,6 +191,8 @@ const ogDescription = event
 
         <button
           id="share-btn"
+          type="button"
+          hidden
           class="px-4 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 hover:text-white transition-colors shrink-0"
         >
           Share ↗
@@ -225,7 +234,7 @@ const ogDescription = event
           <button type="button" data-view="decoded" aria-pressed="true" class="min-h-8 px-3 text-gray-300 hover:bg-gray-800 aria-pressed:bg-indigo-600 aria-pressed:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400">Decoded</button>
           <button type="button" data-view="raw" aria-pressed="false" class="min-h-8 px-3 border-l border-gray-700 text-gray-300 hover:bg-gray-800 aria-pressed:bg-indigo-600 aria-pressed:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400">Raw</button>
         </div>
-        <span class="text-xs text-gray-500">Decoded pretty-prints JSON; Raw is the stored value.</span>
+        <span class="text-xs text-gray-400">Decoded pretty-prints JSON; Raw is the stored value.</span>
       </div>
 
       <!-- Topics -->
@@ -275,7 +284,7 @@ const ogDescription = event
               )}
             </>
           ) : (
-            <p class="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 text-xs font-mono text-gray-500">(empty)</p>
+            <p class="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 text-xs font-mono text-gray-400">(empty)</p>
           )}
         </div>
       </div>
@@ -319,13 +328,6 @@ const ogDescription = event
   html[data-event-view='raw'] [data-view-variant='decoded'] { display: none; }
 </style>
 
-<!-- Runs before the content paints so a saved "raw" choice does not flash decoded. -->
-<script is:inline define:vars={{ key: VIEW_MODE_KEY }}>
-  try {
-    if (localStorage.getItem(key) === 'raw') document.documentElement.dataset.eventView = 'raw';
-  } catch (_) {}
-</script>
-
 <script>
   import { initCopyButtons } from '../../../../lib/copy';
   import { readViewMode, writeViewMode } from '../../../../lib/event-format';
@@ -368,6 +370,7 @@ const ogDescription = event
 <script>
   const shareBtn = document.getElementById('share-btn') as HTMLButtonElement | null;
   if (shareBtn) {
+    shareBtn.hidden = false; // needs JS; stays hidden otherwise
     shareBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(window.location.href);
