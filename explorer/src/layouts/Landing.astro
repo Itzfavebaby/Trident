@@ -1,5 +1,7 @@
 ---
+import '../styles/global.css';
 import '../styles/landing.css';
+import SiteHeader from '../components/SiteHeader.astro';
 
 interface Props {
   title: string;
@@ -22,27 +24,7 @@ const { title, description } = Astro.props;
     <meta property="og:site_name" content="Trident" />
   </head>
   <body class="min-h-full flex flex-col bg-black antialiased">
-    <header class="sticky top-0 z-20 border-b border-white/10 bg-black/80 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <a href="/" class="text-lg font-semibold tracking-tight text-white">Trident</a>
-        <nav class="flex items-center gap-5 text-sm text-white/70" aria-label="Main">
-          <a href="/explorer" class="transition-colors hover:text-white">Explorer</a>
-          <a href="/status" class="transition-colors hover:text-white">Status</a>
-          <a
-            href="https://docs.trident.dev"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hidden transition-colors hover:text-white sm:block">Docs</a
-          >
-          <a
-            href="https://github.com/Telocel-Labs/Trident"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hidden transition-colors hover:text-white sm:block">GitHub</a
-          >
-        </nav>
-      </div>
-    </header>
+    <SiteHeader variant="landing" />
 
     <main class="flex-1">
       <slot />
