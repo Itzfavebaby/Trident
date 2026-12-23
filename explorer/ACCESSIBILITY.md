@@ -10,7 +10,7 @@ All interactive elements are keyboard accessible:
 
 - **Tab order**: Natural DOM order (no `tabindex` hacks)
 - **Focus visible**: `:focus:ring-2 :ring-indigo-500` on all links/buttons
-- **Skip links**: Consider adding for long tables
+- **Skip link**: "Skip to content" is the first focusable element on every page
 - **Tested elements**:
   - Search input + button (invalid input shows an inline `role="alert"` message tied to the input with `aria-invalid` / `aria-describedby`; it clears on typing)
   - Site header menu: below `sm` the links sit in a disclosure (`<button aria-expanded aria-controls="site-menu">`). Escape closes it and returns focus to the button; clicking a link, clicking outside, or tabbing out also closes it. Logic lives in `src/lib/disclosure.ts` (unit-tested)
@@ -31,6 +31,8 @@ Labels and ARIA attributes for all controls:
 | Ticker section | `aria-label="Recent events ticker"` |
 | Event links | `aria-label="View event {id} at ledger {sequence}"` |
 | Ticker status | `role="status" aria-live="polite"` |
+| Main navigation | `aria-label="Main"`; `aria-current` marks the current section |
+| New-tab links | `ExternalLink` adds an icon and "(opens in a new tab)" |
 | Tables | `role="table"` with `<thead>/<tbody>` headers |
 
 ### Color Contrast - WCAG AA ✅

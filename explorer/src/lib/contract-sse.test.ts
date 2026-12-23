@@ -174,7 +174,8 @@ describe('live rows and row click', () => {
         this.html += h;
       },
     };
-    (tbody as Record<string, unknown>).querySelectorAll = () => [];
+    // Not hovered, focused or selected, so the live buffer inserts straight away.
+    Object.assign(tbody, { querySelectorAll: () => [], matches: () => false, contains: () => false });
     const fd = fakeDocument(fakePill());
     doc = fd;
     const orig = fd.getElementById;
@@ -183,6 +184,7 @@ describe('live rows and row click', () => {
     vi.stubGlobal('EventSource', MockEventSource);
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', win);
+    vi.stubGlobal('getSelection', () => null);
     await import('./contract-sse');
     es = latest();
   });

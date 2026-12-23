@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
+import SkipLink from '../components/SkipLink.astro';
 
 interface Props {
   title: string;
@@ -36,9 +37,10 @@ const fullTitle = title ? `${title} | Trident Explorer` : 'Trident Explorer';
     <slot name="head" />
   </head>
   <body class="min-h-full flex flex-col antialiased">
+    <SkipLink />
     <SiteHeader />
 
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-8">
+    <main id="main" tabindex="-1" class="scroll-mt-20 focus:outline-none flex-1 w-full max-w-6xl mx-auto px-4 py-8">
       <slot />
     </main>
 

@@ -56,7 +56,7 @@ export function eventRowHtml(e: RowEvent, network: Network, timeLabel: string): 
     <td class="px-4 py-3 font-mono text-gray-300 text-xs">${esc(e.ledger_sequence)}</td>
     <td class="px-4 py-3"><a href="${esc(href)}" aria-label="${esc(eventLinkLabel(label, e.ledger_sequence))}" class="${BADGE_LINK_CLASS}">${esc(label)}</a></td>
     <td class="px-4 py-3 font-mono text-gray-400 text-xs truncate max-w-[180px] hidden md:table-cell" title="${esc(e.topics[1] ?? '')}">${e.topics[1] ? esc(truncate(e.topics[1], 12, 8)) : '—'}</td>
-    <td class="px-4 py-3 hidden lg:table-cell">${tx ? `<a href="${esc(`${stellarExpertBase(network)}/tx/${encodeURIComponent(tx)}`)}" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-gray-400 hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded" title="${esc(tx)}">${esc(truncate(tx, 8, 6))}</a>` : '—'}</td>
+    <td class="px-4 py-3 hidden lg:table-cell">${tx ? `<a href="${esc(`${stellarExpertBase(network)}/tx/${encodeURIComponent(tx)}`)}" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-gray-400 hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded" title="${esc(tx)}">${esc(truncate(tx, 8, 6))} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>` : '—'}</td>
     <td class="px-4 py-3 hidden xl:table-cell font-mono text-xs text-gray-500 max-w-[200px] truncate" title="${esc(e.data)}">${e.data ? esc(String(e.data).slice(0, 60)) : '—'}</td>
   </tr>`.trim();
 }

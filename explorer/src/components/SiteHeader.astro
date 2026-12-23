@@ -1,4 +1,7 @@
 ---
+import ExternalLink from './ExternalLink.astro';
+import NavLink from './NavLink.astro';
+
 /**
  * Site header shared by Base.astro and Landing.astro. Below `sm` the links
  * collapse into a disclosure panel opened by a menu button; at `sm` and up
@@ -12,7 +15,7 @@ const { variant = 'app' } = Astro.props;
 const landing = variant === 'landing';
 
 const links = [
-  { href: '/explorer', label: 'Explorer', external: false },
+  { href: '/explorer', label: 'Explorer', external: false, section: ['/contract'] },
   { href: '/status', label: 'Status', external: false },
   { href: 'https://docs.trident.dev', label: 'Docs', external: true },
   { href: 'https://app.trident.dev/signup', label: 'Get API Key', external: true },
@@ -44,15 +47,13 @@ const linkBase = 'inline-flex min-h-11 items-center transition-colors';
 
     <nav class="hidden items-center gap-1 text-sm sm:flex" aria-label="Main">
       {
-        links.map((l) => (
-          <a
-            href={l.href}
-            class={`${linkBase} px-2.5 ${theme.link}`}
-            {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          >
-            {l.label}
-          </a>
-        ))
+        links.map((l) =>
+          l.external ? (
+            <ExternalLink href={l.href} class={`${linkBase} px-2.5 ${theme.link}`}>{l.label}</ExternalLink>
+          ) : (
+            <NavLink href={l.href} section={l.section} class={`${linkBase} px-2.5 ${theme.link}`}>{l.label}</NavLink>
+          ),
+        )
       }
     </nav>
 
@@ -103,13 +104,11 @@ const linkBase = 'inline-flex min-h-11 items-center transition-colors';
       {
         links.map((l) => (
           <li>
-            <a
-              href={l.href}
-              class={`${linkBase} w-full rounded-lg px-2 text-base ${theme.link}`}
-              {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            >
-              {l.label}
-            </a>
+            {l.external ? (
+              <ExternalLink href={l.href} class={`${linkBase} w-full rounded-lg px-2 text-base ${theme.link}`}>{l.label}</ExternalLink>
+            ) : (
+              <NavLink href={l.href} section={l.section} class={`${linkBase} w-full rounded-lg px-2 text-base ${theme.link}`}>{l.label}</NavLink>
+            )}
           </li>
         ))
       }

@@ -1,9 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
 import StatePanel from '../../components/StatePanel.astro';
-import type { PanelAction, PanelState } from '../../lib/state-panel';
 import { ApiError, getEvent, listEvents } from '../../lib/api';
-import { pageStatusForUpstream, setErrorResponse } from '../../lib/errors';
+import {
+  ErrorType,
+  INLINE_COPY,
+  classifyUpstream,
+  getErrorState,
+  setErrorResponse,
+  type ErrorState,
+} from '../../lib/errors';
 import { eventPath } from '../../lib/event-url';
 import { truncate, relativeTime, stellarExpertBase } from '../../lib/format';
 import { classifyQuery, SEARCH_PLACEHOLDER } from '../../lib/search';
@@ -18,14 +25,8 @@ const network: Network = rawNetwork === 'mainnet' ? 'mainnet' : 'testnet';
 const rawQuery = Astro.url.searchParams.get('q');
 const searchQuery = rawQuery?.trim() ?? '';
 let searchError: string | null = null;
-let searchPanel: {
-  state: PanelState;
-  title: string;
-  message: string;
-  actions: PanelAction[];
-} | null = null;
-let searchStatus = 200;
-let searchRetryAfter: string | undefined;
+let searchPanel: ErrorState | null = null;
+const panelContext = { searchUrl: `/explorer?network=${network}` };
 
 if (searchQuery) {
   const q = classifyQuery(searchQuery);
@@ -36,51 +37,29 @@ if (searchQuery) {
       const ev = await getEvent(q.value, network);
       return Astro.redirect(eventPath(ev.contract_id, q.value, network), 302);
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : undefined;
-      searchStatus = pageStatusForUpstream(status);
-      if (err instanceof ApiError) searchRetryAfter = err.retryAfter;
-      searchPanel =
-        status === 404
-          ? {
-              state: 'not_found',
-              title: 'This event is not in the index',
-              message: `Trident has no event with ID ${q.value} on ${network}. It may be on the other network, or it has rotated out of the retention window.`,
-              actions: [],
-            }
-          : {
-              state: 'api_unreachable',
-              title: 'Could not look up that event',
-              message:
-                'The Trident indexer could not be reached to resolve this event ID. This is temporary, search again in a moment.',
-              actions: [],
-            };
+      const apiError = err instanceof ApiError ? err : undefined;
+      const { type, pageStatus } = classifyUpstream(apiError?.status, 'event');
+      searchPanel = getErrorState(type, { ...panelContext, statusCode: apiError?.status });
+      setErrorResponse(Astro.response, pageStatus, apiError?.retryAfter);
     }
   } else if (q.kind === 'tx') {
-    searchPanel = {
-      state: 'info',
-      title: 'Transaction lookup is not available yet',
-      message: `Trident cannot list events by transaction yet. View this transaction on Stellar Expert, then search the contract address shown there to see its events.`,
-      actions: [
-        {
-          label: 'Open on Stellar Expert',
-          href: `${stellarExpertBase(network)}/tx/${encodeURIComponent(q.value)}`,
-          variant: 'primary',
-          external: true,
-        },
-      ],
-    };
+    searchPanel = getErrorState(ErrorType.TX_LOOKUP_UNAVAILABLE, {
+      ...panelContext,
+      txUrl: `${stellarExpertBase(network)}/tx/${encodeURIComponent(q.value)}`,
+    });
   } else {
     searchError = q.error ?? 'Enter a contract address, transaction hash or event ID.';
   }
 }
-if (searchPanel && searchStatus !== 200) setErrorResponse(Astro.response, searchStatus, searchRetryAfter);
 
 let recentEvents: Awaited<ReturnType<typeof listEvents>>['events'] = [];
+let tickerFallback = INLINE_COPY.tickerEmpty(network);
 try {
   const result = await listEvents({ limit: 10, network });
   recentEvents = result.events;
 } catch {
-  // non-critical — ticker is empty on API failure
+  // non-critical — the ticker says so and the client retries
+  tickerFallback = INLINE_COPY.tickerUnavailable;
 }
 ---
 
@@ -127,12 +106,7 @@ try {
     {
       searchPanel && (
         <div class="max-w-2xl mx-auto mt-6 text-left">
-          <StatePanel
-            state={searchPanel.state}
-            title={searchPanel.title}
-            message={searchPanel.message}
-            actions={searchPanel.actions}
-          />
+          <StatePanel {...searchPanel} />
         </div>
       )
     }
@@ -181,7 +155,7 @@ try {
     <ul id="event-ticker" class="space-y-1.5" aria-live="polite" aria-label="Recent events">
       {
         recentEvents.length === 0 ? (
-          <li class="text-gray-500 text-sm py-4 text-center">No recent events.</li>
+          <li class="text-gray-500 text-sm py-4 text-center">{tickerFallback}</li>
         ) : (
           recentEvents.map((e) => (
             <li class="flex items-center gap-4 bg-gray-900 rounded-lg px-4 py-2.5 text-sm hover:bg-gray-800 transition-colors">
@@ -215,16 +189,14 @@ try {
   <!-- CTA -->
   <section class="mt-16 text-center text-sm text-gray-400">
     Need programmatic access?
-    <a
+    <ExternalLink
       href="https://app.trident.dev/signup"
-      class="text-indigo-400 hover:text-indigo-300 hover:underline"
-      target="_blank"
-      rel="noopener noreferrer">Get an API key</a
-    > for higher rate limits and real-time subscriptions.
+      class="text-indigo-400 hover:text-indigo-300 hover:underline">Get an API key</ExternalLink> for higher rate limits and real-time subscriptions.
   </section>
 </Base>
 
 <script>
+  import '../../lib/ticker';
   import { pollWhileVisible } from '../../lib/poll';
   import { classifyQuery } from '../../lib/search';
 
@@ -297,17 +269,7 @@ try {
   }
 
   async function pollTicker() {
-    try {
-      const res = await fetch(`/api/recent-events.json?network=${network}`);
-      if (!res.ok) return;
-      const events: Parameters<typeof renderEvent>[0][] = await res.json();
-      const ul = document.getElementById('event-ticker');
-      if (ul && events.length) {
-        ul.innerHTML = events.map(renderEvent).join('');
-      }
-    } catch {
-      // silent
-    }
+    // Ticker logic is managed by lib/ticker.ts
   }
 
   pollWhileVisible(() => void pollTicker(), 5000);
